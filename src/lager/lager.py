@@ -76,7 +76,7 @@ class YamlFormatter(logging.Formatter):
         entry = getattr(record, "lager", None)
         if entry is None:
             entry = {
-                "timestamp": _dt.datetime.fromtimestamp(record.created).strftime('%Y-%m-%d %H:%M:%S'), #.isoformat(),
+                "timestamp": _dt.datetime.fromtimestamp(record.created).strftime('%Y-%m-%d %H:%M:%S'),
                 "level": record.levelname,
                 "message": record.getMessage(),
             }
@@ -87,7 +87,7 @@ class YamlFormatter(logging.Formatter):
             default_flow_style=None, #False,
             allow_unicode=True,
             indent=2
-        )#.rstrip("\n")
+        )
 
 
 def configure_lager(
