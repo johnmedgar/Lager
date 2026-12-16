@@ -10,9 +10,15 @@ Requires `Python >=3.11` and `PyYAML` (installed automatically).
 
 ```bash
 # Using uv
-uv add git+https://github.com/johnmedgar/Lager.git
+uv add lager-logger
 # Or pip
-pip install git+https://github.com/johnmedgar/Lager.git
+pip install lager-logger
+```
+
+The distribution is named `lager-logger`, but the import name is `lager`:
+
+```python
+import lager
 ```
 
 ## Usage
@@ -28,28 +34,29 @@ configure_lager("params.yaml")
 
 # Decorate a function
 @lager
-def train(lr, epochs=10, **kwargs):
-    ...
+def train(lr, epochs=10, **kwargs): ...
+
 
 # Decorate a class to record its instantiation; keep secrets out of the log
 @lager(exclude=["token"])
 class Client:
-    def __init__(self, url, token, timeout=5.0):
-        ...
-        
+    def __init__(self, url, token, timeout=5.0): ...
+
     # record method calls too
     @lager
-    def get(self, path, retries=3):
-        ...
+    def get(self, path, retries=3): ...
+
 
 # Wrap an existing function without the decorator syntax
 import math
+
 math_hypot = lager(math.hypot)
-result = math_hypot(1,4,6)   # call math_hypot exactly like math.hypot
+result = math_hypot(1, 4, 6)  # call math_hypot exactly like math.hypot
 
 # This works too
 import math
-result = lager(math.hypot)(1,4,6)
+
+result = lager(math.hypot)(1, 4, 6)
 
 
 # Read the log back as a list of dicts

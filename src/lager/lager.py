@@ -38,14 +38,14 @@ import functools
 import inspect
 import logging
 import os
-from collections.abc import Iterable, Mapping
-from typing import Any, Callable, Optional, TypeVar, Union, overload
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any, TypeVar, overload
 
 import yaml
 
 __all__ = [
-    "LOGGER_NAME",
     "DEFAULT_LOG_FILE",
+    "LOGGER_NAME",
     "YamlFormatter",
     "configure_lager",
     "get_logger",
@@ -76,7 +76,9 @@ class YamlFormatter(logging.Formatter):
         entry = getattr(record, "lager", None)
         if entry is None:
             entry = {
-                "timestamp": _dt.datetime.fromtimestamp(record.created).strftime('%Y-%m-%d %H:%M:%S'),
+                "timestamp": _dt.datetime.fromtimestamp(record.created).strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
                 "level": record.levelname,
                 "message": record.getMessage(),
             }
@@ -84,14 +86,14 @@ class YamlFormatter(logging.Formatter):
         return yaml.safe_dump(
             [entry],
             sort_keys=False,
-            default_flow_style=None, #False,
+            default_flow_style=None,  # False,
             allow_unicode=True,
-            indent=2
+            indent=2,
         )
 
 
 def configure_lager(
-    log_file: Union[str, os.PathLike] = DEFAULT_LOG_FILE,
+    log_file: str | os.PathLike = DEFAULT_LOG_FILE,
     mode: str = "w",
     level: int = logging.INFO,
     propagate: bool = False,
@@ -137,11 +139,11 @@ def get_logger() -> logging.Logger:
 
 
 def note(
-    message: Optional[str] = None,
+    message: str | None = None,
     /,
     *,
     level: int = logging.INFO,
-    logger: Optional[logging.Logger] = None,
+    logger: logging.Logger | None = None,
     **data: Any,
 ) -> None:
     """Write a free-form entry, with optional structured values, to the lager log.
@@ -160,7 +162,7 @@ def note(
     if not logger.isEnabledFor(level):
         return
     entry: dict[str, Any] = {
-        "timestamp": _dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), #.isoformat(),
+        "timestamp": _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),  # .isoformat(),
         "kind": "note",
         "level": logging.getLevelName(level),
     }
@@ -171,7 +173,7 @@ def note(
     logger.log(level, "%s", message or "note", extra={"lager": entry})
 
 
-def load_log(log_file: Union[str, os.PathLike] = DEFAULT_LOG_FILE) -> list[dict]:
+def load_log(log_file: str | os.PathLike = DEFAULT_LOG_FILE) -> list[dict]:
     """Load a lager YAML log back into a list of entries."""
     with open(log_file, encoding="utf-8") as fh:
         return yaml.safe_load(fh) or []
@@ -188,7 +190,9 @@ def _to_yaml_safe(value: Any, depth: int = 0) -> Any:
         return repr(value)
     if isinstance(value, Mapping):
         return {
-            (k if isinstance(k, (str, int, float, bool)) else repr(k)): _to_yaml_safe(v, depth + 1)
+            (k if isinstance(k, (str, int, float, bool)) else repr(k)): _to_yaml_safe(
+                v, depth + 1
+            )
             for k, v in value.items()
         }
     if isinstance(value, (list, tuple, set, frozenset)):
@@ -202,7 +206,7 @@ def _to_yaml_safe(value: Any, depth: int = 0) -> Any:
     return repr(value)
 
 
-def _signature(func: Callable) -> Optional[inspect.Signature]:
+def _signature(func: Callable) -> inspect.Signature | None:
     try:
         return inspect.signature(func)
     except (TypeError, ValueError):  # some builtins have no signature
@@ -210,7 +214,7 @@ def _signature(func: Callable) -> Optional[inspect.Signature]:
 
 
 def _bind_params(
-    sig: Optional[inspect.Signature],
+    sig: inspect.Signature | None,
     args: tuple,
     kwargs: dict,
     include_defaults: bool,
@@ -268,14 +272,12 @@ def _emit(
         return
     name = getattr(target, "__name__", repr(target))
     entry = {
-        "timestamp": _dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), #.isoformat(),
+        "timestamp": _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),  # .isoformat(),
         "kind": kind,
         "function": name,
         "qualname": getattr(target, "__qualname__", name),
         "module": getattr(target, "__module__", None),
-        "params": {
-            k: _to_yaml_safe(v) for k, v in params.items() if k not in exclude
-        },
+        "params": {k: _to_yaml_safe(v) for k, v in params.items() if k not in exclude},
     }
     logger.log(level, "%s %s called", kind, entry["qualname"], extra={"lager": entry})
 
@@ -285,7 +287,7 @@ def _wrap_function(
     *,
     kind: str,
     record_target: Any,
-    logger: Optional[logging.Logger],
+    logger: logging.Logger | None,
     level: int,
     include_defaults: bool,
     exclude: frozenset,
@@ -298,9 +300,12 @@ def _wrap_function(
             params = _bind_params(sig, args, kwargs, include_defaults, skip_first)
             _emit(logger or get_logger(), level, kind, record_target, params, exclude)
         except Exception:  # logging must never break the wrapped call
-            logging.getLogger(LOGGER_NAME).debug("lager failed to record call", exc_info=True)
+            logging.getLogger(LOGGER_NAME).debug(
+                "lager failed to record call", exc_info=True
+            )
 
     if inspect.iscoroutinefunction(func):
+
         @functools.wraps(func)
         async def async_wrapper(*args, **kwargs):
             record(args, kwargs)
@@ -308,6 +313,7 @@ def _wrap_function(
 
         wrapper = async_wrapper
     else:
+
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
             record(args, kwargs)
@@ -337,11 +343,10 @@ def _wrap_class(cls: type, **opts: Any) -> type:
             )
         init.__qualname__ = f"{cls.__qualname__}.__init__"
 
-    setattr(
-        cls,
-        "__init__",
-        _wrap_function(init, kind="class", record_target=cls, skip_first=True, **opts),
+    wrapped = _wrap_function(
+        init, kind="class", record_target=cls, skip_first=True, **opts
     )
+    setattr(cls, "__init__", wrapped)  # noqa: B010 - mypy rejects assignment
     return cls
 
 
@@ -351,7 +356,7 @@ def lager(target: F) -> F: ...
 def lager(
     target: None = None,
     *,
-    logger: Optional[logging.Logger] = None,
+    logger: logging.Logger | None = None,
     level: int = logging.INFO,
     include_defaults: bool = True,
     exclude: Iterable[str] = (),
@@ -361,7 +366,7 @@ def lager(
 def lager(
     target: Any = None,
     *,
-    logger: Optional[logging.Logger] = None,
+    logger: logging.Logger | None = None,
     level: int = logging.INFO,
     include_defaults: bool = True,
     exclude: Iterable[str] = (),

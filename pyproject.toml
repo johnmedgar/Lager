@@ -1,14 +1,20 @@
 [project]
-name = "lager"
-version = "0.4.1"
+name = "lager-logger"
+version = "0.5.0"
 description = "Record function, method and class call parameters to a YAML log via the logging library."
 authors = [
   {name = "John Edgar", email = "edgarjohnmichael@gmail.com"},
 ]
+license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 classifiers = [
   "Development Status :: 4 - Beta",
-  "Programming Language :: Python"
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
 ]
 readme = "README.md"
 requires-python = ">=3.11"
@@ -17,8 +23,15 @@ dependencies = [
 ]
 
 [project.urls]
-Respository = "https://github.com/johnmedgar/Lager"
+Repository = "https://github.com/johnmedgar/Lager"
 Issues = "https://github.com/johnmedgar/Lager/issues"
+
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "lager"
 
 [dependency-groups]
 dev = [
